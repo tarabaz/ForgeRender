@@ -103,6 +103,9 @@ fn print_help() {
          libreria importa-blenderkit CARTELLA   importa i materiali BlenderKit scaricati (cartelle con il\n    \
              .blend, es. blenderkit_data\\materials): mappe impacchettate e valori dei nodi, senza Blender.\n    \
              Solo uso personale (licenza Royalty Free). Già importati: saltati.  --solo-elenco\n  \
+         libreria importa-artcraft CARTELLA   importa i materiali esportati da MaterialCraft e TextureCraft\n    \
+             (ArtCraft): mappe dei preset, mappe impacchettate, .mtlx OpenPBR; un materiale per set di\n    \
+             texture.  --dimensione METRI  --normal auto|gl|dx (default auto)  --solo-elenco\n  \
          Per tutti i comandi libreria: --libreria CARTELLA (radice della libreria; FORGE_LIBRARY_DIR ha la precedenza)",
         env!("CARGO_PKG_VERSION")
     );
@@ -846,6 +849,61 @@ fn import_polyhaven(args: &Args) -> anyhow::Result<()> {
 }
 
 /// Aggiunge categorie e tag dei cataloghi ai materiali scaricati che non li hanno.
+fn import_artcraft(args: &Args) -> anyhow::Result<()> {
+    use forge_library::artcraft::{self, NormalConvention};
+    let Some(dir) = args.0.get(1).filter(|a| !a.starts_with("--")) else {
+        bail!("indica la cartella con le mappe esportate da MaterialCraft o TextureCraft");
+    };
+    let size: Option<f32> = args.parse("--dimensione")?;
+    let normal = match args.value("--normal").map(str::to_ascii_lowercase).as_deref() {
+        None | Some("auto") => NormalConvention::Auto,
+        Some("gl" | "opengl") => NormalConvention::OpenGl,
+        Some("dx" | "directx") => NormalConvention::DirectX,
+        Some(other) => bail!("--normal {other}: valori ammessi auto, gl, dx"),
+    };
+    let dir = PathBuf::from(dir);
+    if args.flag("--solo-elenco") {
+        for f in artcraft::scan(&dir, normal)? {
+            let packed: Vec<String> = f
+                .packed
+                .iter()
+                .filter_map(|p| p.file.file_name().map(|n| n.to_string_lossy().into_owned()))
+                .collect();
+            println!(
+                "{} [{}]: {} mappe{}{}{}",
+                f.name,
+                f.tool.label(),
+                f.maps.count(),
+                if packed.is_empty() {
+                    String::new()
+                } else {
+                    format!(" + impacchettate {}", packed.join(", "))
+                },
+                if f.maps.normal_directx { ", normal DirectX" } else { "" },
+                if f.mtlx.is_some() { ", da MaterialX" } else { "" },
+            );
+            for n in &f.notes {
+                println!("    nota: {n}");
+            }
+        }
+        return Ok(());
+    }
+    let summary = artcraft::import_dir(&dir, size, normal)?;
+    for m in &summary.imported {
+        println!("importato «{}» in {}", m.material.name, m.dir.display());
+        for n in &m.notes {
+            println!("    nota: {n}");
+        }
+    }
+    for (name, e) in &summary.failed {
+        eprintln!("«{name}»: {e}");
+    }
+    if summary.imported.is_empty() {
+        bail!("nessun materiale importato");
+    }
+    Ok(())
+}
+
 fn import_blenderkit(args: &Args) -> anyhow::Result<()> {
     use forge_library::blenderkit::{self, Outcome};
     let Some(dir) = args.0.get(1).filter(|a| !a.starts_with("--")) else {
@@ -1006,8 +1064,9 @@ fn library(args: &Args) -> anyhow::Result<()> {
         Some("importa-polyhaven") => import_polyhaven(args),
         Some("aggiorna-categorie") => fill_categories(args),
         Some("importa-blenderkit") => import_blenderkit(args),
+        Some("importa-artcraft") => import_artcraft(args),
         Some(other) => {
-            bail!("comando libreria sconosciuto: {other} (elenco | importa | scarica-tutto | importa-polyhaven | aggiorna-categorie)")
+            bail!("comando libreria sconosciuto: {other} (elenco | importa | scarica-tutto | importa-polyhaven | aggiorna-categorie | importa-blenderkit | importa-artcraft)")
         }
     }
 }

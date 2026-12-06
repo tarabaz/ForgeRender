@@ -13,9 +13,12 @@
 //!   BlenderKit scaricati sul PC nella libreria locale.
 //! - [`categories`]: nomi in italiano delle categorie dei siti (solo per l'interfaccia).
 //! - [`export`]: esportazione di un materiale in uno zip (impostazioni + mappe).
+//! - [`artcraft`]: import dei materiali esportati da MaterialCraft e TextureCraft (suite ArtCraft):
+//!   mappe dei preset, mappe impacchettate, file MaterialX OpenPBR, più materiali per cartella.
 //! - [`polyhaven_local`]: import dei materiali Poly Haven scaricati in locale con lo script
 //!   di `tools/material-library-polyhaven`.
 
+pub mod artcraft;
 pub mod blend;
 pub mod blenderkit;
 pub mod categories;

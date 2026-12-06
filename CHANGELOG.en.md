@@ -10,6 +10,10 @@ The workspace version is defined once, in `version` under `[workspace.package]` 
 - **0.X.Y** (patch): bug fixes only, with no new features.
 - Each release adds a dated section here. The version is set in `Cargo.toml` and, as a fallback, in `packaging/windows/forgerender.iss`.
 
+## 0.54.0 — 6 Dec 2026
+
+- **ArtCraft material import (MaterialCraft and TextureCraft):** new **Import from ArtCraft…** button in the library and `forgerender-cli libreria importa-artcraft FOLDER [--dimensione METRES] [--normal auto|gl|dx] [--solo-elenco]` command. It recognises MaterialCraft's PBR outputs (`<graph>_basecolor.png`…, DirectX normals like MaterialCraft's Normal node) and its MaterialX profile (OpenPBR `material.mtlx` with `base_color-<hash>.png` maps, signed EXR height centred on zero), TextureCraft's export presets (document channels, glTF, Unreal, Unreal Subsurface, Unity HDRP/Standard/URP, Godot, Blender, OpenPBR, USD Preview Surface, Sketchfab, Roblox, Redshift) and its `<mesh>_<set>.mtlx` files. Several texture sets in one folder become several materials; ORM, Mask Map and Metallic Smoothness textures are unpacked; opacity stored in the base colour alpha becomes the opacity map. TextureCraft materials use the UV projection, MaterialCraft ones the Box projection. Maps ForgeRender does not use (emission, clear coat, sheen, anisotropy, subsurface…) are listed in the notes instead of landing in a wrong slot (previously `coatRoughness` could replace the roughness and `MaskMap` the opacity). A `.mcmat` is the procedural graph and must first be exported as maps: the error message says so.
+
 ## 0.53.0 — 9 Nov 2026
 
 - **Viewport background fixed:** egui 0.37 reads native textures as already gamma-encoded, while the viewport handed it the sRGB view of its texture, so egui received linear values and showed them as gamma (Light grey #353A42 appeared as about RGB 9, 11, 14). The texture now has an `Rgba8Unorm` view for egui, so the screen shows exactly the chosen bytes; the shading of the objects keeps its usual look. Same fix for the STEP preview, which uses the same renderer.

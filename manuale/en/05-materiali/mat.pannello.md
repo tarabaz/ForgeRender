@@ -33,6 +33,12 @@ material library**.
 - **My library:** materials with textures and HDRIs saved on the computer.
 - **Download from ambientCG / Poly Haven…:** free materials and HDRIs (CC0).
 - **Import material from Blender…:** maps and values of a `.blend` material, with preview.
+- **Import from ArtCraft…:** a folder exported from MaterialCraft or TextureCraft. It recognises
+  the export presets (document channels, glTF, Unreal, Unity, Godot, Blender, OpenPBR, USD,
+  Sketchfab, Roblox), unpacks ORM and Mask Map textures, reads OpenPBR `.mtlx` files and creates
+  one material per texture set. TextureCraft materials use the UV projection, MaterialCraft ones
+  the Box projection. Maps with no ForgeRender slot (emission, clear coat, sheen…) are listed in
+  the material notes. A `.mcmat` file must first be exported as maps from MaterialCraft.
 - Every preview is rendered with the path tracer, so it shows the real material.
 
 ## Material values

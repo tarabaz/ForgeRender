@@ -34,6 +34,8 @@ enum Msg {
     Hdri(Result<PathBuf, String>),
     /// Esito di "Aggiorna categorie".
     Categories(Result<String, String>),
+    /// Esito di "Importa da ArtCraft…" (più materiali in una volta).
+    Imported(Result<String, String>),
     Progress(String),
 }
 
@@ -472,6 +474,15 @@ fn poll(app: &mut ForgeApp, ctx: &egui::Context) {
                     Err(e) => lib.status = Some((e, true)),
                 }
             }
+            Msg::Imported(r) => {
+                lib.busy = None;
+                lib.items = None;
+                lib.tab = Tab::Mine;
+                lib.status = Some(match r {
+                    Ok(s) => (s, false),
+                    Err(e) => (e, true),
+                });
+            }
             Msg::Categories(r) => {
                 lib.busy = None;
                 lib.items = None;
@@ -640,6 +651,27 @@ pub fn window(app: &mut ForgeApp, ctx: &egui::Context) {
     app.library.open = open;
 }
 
+/// Importa una cartella di MaterialCraft/TextureCraft e riassume l'esito per la barra di stato.
+fn artcraft_import(dir: &Path) -> Result<String, String> {
+    use forge_library::artcraft::{self, NormalConvention};
+    let summary = artcraft::import_dir(dir, None, NormalConvention::Auto).map_err(|e| format!("{e:#}"))?;
+    let names: Vec<String> = summary.imported.iter().map(|m| m.material.name.clone()).collect();
+    let notes: Vec<String> = summary
+        .imported
+        .iter()
+        .flat_map(|m| m.notes.iter().map(move |n| format!("{}: {n}", m.material.name)))
+        .chain(summary.failed.iter().map(|(n, e)| format!("{n}: {e}")))
+        .collect();
+    if names.is_empty() {
+        return Err(notes.join("; "));
+    }
+    let mut msg = tf("Importati da ArtCraft: {}.", &[names.join(", ")]);
+    if !notes.is_empty() {
+        msg += &tf(" Attenzione: {}.", &[notes.join("; ")]);
+    }
+    Ok(msg)
+}
+
 fn mine(app: &mut ForgeApp, ui: &mut egui::Ui) {
     let ctx = ui.ctx().clone();
     ui.horizontal(|ui| {
@@ -664,6 +696,18 @@ fn mine(app: &mut ForgeApp, ui: &mut egui::Ui) {
                             .map_err(|e| format!("{e:#}")),
                     )
                 });
+            }
+        }
+        if ui
+            .button(tr("Importa da ArtCraft…"))
+            .on_hover_text(tr(
+                "Una cartella esportata da MaterialCraft o TextureCraft: un materiale per ogni set di texture",
+            ))
+            .clicked()
+        {
+            if let Some(dir) = rfd::FileDialog::new().pick_folder() {
+                app.library
+                    .spawn(&ctx, tr("Importazione").into(), move |_| Msg::Imported(artcraft_import(&dir)));
             }
         }
         if ui
