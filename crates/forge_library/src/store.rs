@@ -91,7 +91,7 @@ pub fn folder_name(name: &str) -> String {
     }
 }
 
-fn unique_dir(base: &Path, name: &str) -> PathBuf {
+pub(crate) fn unique_dir(base: &Path, name: &str) -> PathBuf {
     let mut p = base.join(folder_name(name));
     let mut k = 2;
     while p.exists() {

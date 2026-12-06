@@ -33,6 +33,12 @@ Semplice **Apri la libreria materiali**.
 - **La mia libreria:** materiali con texture e HDRI salvati sul computer.
 - **Scarica da ambientCG / Poly Haven…:** materiali e HDRI gratuiti (CC0).
 - **Importa materiale da Blender…:** mappe e valori di un materiale `.blend`, con anteprima.
+- **Importa da ArtCraft…:** una cartella esportata da MaterialCraft o TextureCraft. Riconosce i
+  preset di export (canali del documento, glTF, Unreal, Unity, Godot, Blender, OpenPBR, USD,
+  Sketchfab, Roblox), spacchetta le mappe ORM e Mask Map, legge i `.mtlx` OpenPBR e crea un
+  materiale per ogni set di texture. I materiali di TextureCraft usano la proiezione UV, quelli di
+  MaterialCraft la Box. Le mappe senza uno slot in ForgeRender (emissione, clear coat, sheen…)
+  finiscono nelle note del materiale. Un file `.mcmat` va prima esportato come mappe da MaterialCraft.
 - Ogni anteprima è calcolata con il path tracer, quindi mostra il materiale vero.
 
 ## Valori del materiale

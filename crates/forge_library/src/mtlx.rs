@@ -84,6 +84,64 @@ pub fn values(xml: &str) -> Vec<MtlxValue> {
     out
 }
 
+/// Un elemento del file con i suoi attributi e l'indice dell'elemento che lo contiene.
+#[derive(Clone, Debug, PartialEq)]
+pub struct MtlxElement {
+    pub kind: String,
+    pub attrs: Vec<(String, String)>,
+    pub parent: Option<usize>,
+}
+
+impl MtlxElement {
+    pub fn attr(&self, key: &str) -> Option<&str> {
+        self.attrs.iter().find(|(k, _)| k == key).map(|(_, v)| v.as_str())
+    }
+}
+
+/// Tutti gli elementi del file, nell'ordine in cui compaiono (stesso lettore di [`values`]).
+pub fn elements(xml: &str) -> Vec<MtlxElement> {
+    let mut out: Vec<MtlxElement> = Vec::new();
+    // Pila degli elementi aperti (indici in `out`).
+    let mut stack: Vec<usize> = Vec::new();
+    let mut rest = xml;
+    while let Some(start) = rest.find('<') {
+        rest = &rest[start + 1..];
+        if let Some(r) = rest.strip_prefix("!--") {
+            rest = r.find("-->").map(|e| &r[e + 3..]).unwrap_or("");
+            continue;
+        }
+        if rest.starts_with('?') || rest.starts_with('!') {
+            rest = rest.find('>').map(|e| &rest[e + 1..]).unwrap_or("");
+            continue;
+        }
+        let Some(end) = tag_end(rest) else { break };
+        let tag = &rest[..end];
+        rest = &rest[end + 1..];
+        if let Some(closing) = tag.strip_prefix('/') {
+            let name = closing.trim();
+            if let Some(pos) = stack.iter().rposition(|&i| out[i].kind == name) {
+                stack.truncate(pos);
+            }
+            continue;
+        }
+        let self_closing = tag.trim_end().ends_with('/');
+        let body = tag.trim_end().trim_end_matches('/');
+        let (kind, attrs) = match body.find(char::is_whitespace) {
+            Some(i) => (&body[..i], parse_attrs(&body[i..])),
+            None => (body, Vec::new()),
+        };
+        out.push(MtlxElement {
+            kind: kind.to_string(),
+            attrs,
+            parent: stack.last().copied(),
+        });
+        if !self_closing {
+            stack.push(out.len() - 1);
+        }
+    }
+    out
+}
+
 /// Fine del tag (`>` fuori dalle virgolette).
 fn tag_end(s: &str) -> Option<usize> {
     let mut quote: Option<char> = None;

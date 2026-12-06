@@ -13,6 +13,10 @@ Tutti i componenti la ereditano; il titolo della finestra mostra `ForgeRender v<
 - Ogni incremento aggiunge qui una sezione con data e commit. Il numero cambia nel `Cargo.toml`
   (e nell'installer `packaging/windows/forgerender.iss`, solo come valore di riserva).
 
+## 0.54.0 — 6 dic 2026
+
+- **Import dei materiali ArtCraft (MaterialCraft e TextureCraft):** nuovo pulsante **Importa da ArtCraft…** nella libreria e comando `forgerender-cli libreria importa-artcraft CARTELLA [--dimensione METRI] [--normal auto|gl|dx] [--solo-elenco]`. Riconosce le uscite PBR di MaterialCraft (`<grafo>_basecolor.png`…, normal DirectX come il nodo Normal di MaterialCraft) e il suo profilo MaterialX (`material.mtlx` OpenPBR con mappe `base_color-<hash>.png`, height EXR con segno centrata sullo zero), i preset di export di TextureCraft (canali del documento, glTF, Unreal, Unreal Subsurface, Unity HDRP/Standard/URP, Godot, Blender, OpenPBR, USD Preview Surface, Sketchfab, Roblox, Redshift) e i suoi `<mesh>_<set>.mtlx`. Più set di texture nella stessa cartella diventano più materiali; le mappe ORM, Mask Map e Metallic Smoothness si spacchettano; l'opacità nell'alfa del colore di base diventa la mappa di opacità. I materiali di TextureCraft usano la proiezione UV, quelli di MaterialCraft la Box. Le mappe che ForgeRender non usa (emissione, clear coat, sheen, anisotropia, subsurface…) sono elencate nelle note invece di finire in uno slot sbagliato (prima `coatRoughness` poteva prendere il posto della rugosità e `MaskMap` quello dell'opacità). Un `.mcmat` è il grafo procedurale e va prima esportato come mappe: il messaggio lo spiega.
+
 ## 0.53.0 — 9 nov 2026
 
 - **Sfondo della viewport corretto:** egui 0.37 legge le texture native come già codificate in gamma, mentre la viewport gli dava la vista sRGB della sua texture, così egui riceveva valori lineari e li mostrava come gamma (Grigio chiaro #353A42 compariva circa RGB 9, 11, 14). Ora la texture ha una vista `Rgba8Unorm` per egui e sullo schermo ci sono esattamente i byte scelti; l'ombreggiatura degli oggetti resta quella di sempre. Stessa correzione per l'anteprima STEP, che usa lo stesso renderer.
